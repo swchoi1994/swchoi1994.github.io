@@ -1,0 +1,95 @@
+<!--
+{
+  "title": "ChatGPT dots on Plus need an access ledger",
+  "description": "Dots now reach Plus worldwide. A source-based rollout guide separates app access, action approval, memory and training before you connect an account.",
+  "date": "2026-12-05T00:17:44+00:00",
+  "topic": "ai-automation",
+  "cover": "bars",
+  "release": {
+    "company": "OpenAI",
+    "name": "Dots expansion to ChatGPT Plus",
+    "announced": "2026-12-02"
+  },
+  "checked": {
+    "level": "read",
+    "line": "Compared OpenAI's launch, expansion, privacy and safety documents; no dot, connected account or purchase was tested."
+  },
+  "note": "Sources read Dec 4th 2026 Pacific time. The announcement date uses OpenAI's RSS publication date in UTC. The access ledger and trial criteria are proposed guidance, not measured results or product guarantees. Plan availability and controls are OpenAI's documented claims. Exact usage allowances, future Enterprise prices and account-specific UI availability were not verified.",
+  "sources": [
+    {
+      "title": "OpenAI: Bringing dots to more people in ChatGPT",
+      "url": "https://openai.com/index/bringing-dots-to-more-people-in-chatgpt/"
+    },
+    {
+      "title": "OpenAI: Introducing dots",
+      "url": "https://openai.com/index/introducing-dots/"
+    },
+    {
+      "title": "OpenAI: dots Privacy Center",
+      "url": "https://openai.com/security-and-privacy/dots-privacy/"
+    },
+    {
+      "title": "OpenAI: Expanding Dots to ChatGPT Plus System Card",
+      "url": "https://deploymentsafety.openai.com/expanding-dots-to-chatgpt-plus"
+    },
+    {
+      "title": "OpenAI News RSS: publication date",
+      "url": "https://openai.com/news/rss.xml"
+    }
+  ]
+}
+-->
+<p>A ChatGPT app connection you made for occasional questions can also be available to your dot. OpenAI's Privacy Center says dots can use existing connections with the permissions already granted. That makes the first setup task an access review, before adding another inbox or letting an assistant take on recurring work.</p>
+<p>OpenAI's expansion announcement, dated Dec 2nd 2026 in its RSS feed, brings dots to ChatGPT Plus worldwide. The useful question is which responsibility you can delegate without granting unrelated access. This guide compares the vendor's documents and proposes an access ledger for a small trial; it is not a hands-on review.</p>
+
+<h2 id="expansion">What changed since the original rollout</h2>
+<table>
+<thead><tr><th scope="col">Area</th><th scope="col">Original launch documentation</th><th scope="col">Expansion announcement</th></tr></thead>
+<tbody>
+<tr><td>Personal plans</td><td>Pro in eligible markets</td><td>Plus and Pro worldwide</td></tr>
+<tr><td>Business plans</td><td>Business Premium</td><td>Business Standard and Business Premium</td></tr>
+<tr><td>Enterprise</td><td>Beta enabled by a workspace administrator</td><td>Enabled by default</td></tr>
+<tr><td>Geography</td><td>Eligible markets</td><td>Explicitly adds the EEA, UK and Switzerland</td></tr>
+</tbody>
+</table>
+<p>These are changes in documented availability, not evidence that every account has the same integrations. OpenAI also describes an updated mobile interface and a profile view for work in progress. Its announcement still calls a dot's own email address a forthcoming feature; do not build a workflow that requires it to exist today.</p>
+
+<h2 id="cost">Included does not mean every task is unmetered</h2>
+<p>The expansion includes dots with Plus, Pro and Business plans, with temporarily extended usage. When a dot starts or manages work in Codex or ChatGPT Work, that work counts toward the plan's allowance as usual. The announcement does not provide enough detail to calculate a fixed monthly cost per recurring workflow.</p>
+<p>Enterprise teams can try dots at no additional charge through Jan 13th 2027, with billing beginning Jan 14th. Confirm your organization's terms before treating the trial as an ongoing budget. The public announcement alone does not establish your future invoice.</p>
+<p>ChatGPT Wallet has a narrower scope than dots themselves: OpenAI says Wallet is available to Plus and Pro users in the US, and every purchase requires review and approval. Worldwide dot availability is not worldwide Wallet availability.</p>
+
+<h2 id="setup">Start with the connections already present</h2>
+<p>The original setup instructions say to create a dot in the ChatGPT desktop app or a desktop browser, then use the mobile app after initial setup. Before connecting more services, review existing apps in the <a href="https://chatgpt.com/plugins">Plugins tab</a>. The Privacy Center says you can manage or disconnect them there.</p>
+<p>Use Custom Instructions to specify a narrow task and its approval boundary. For example, the following is a proposed trial brief, not a tested prompt:</p>
+<blockquote><p>Prepare a draft weekly schedule from the calendar I authorize. Do not create, move or delete events. Flag conflicts with links to the source events. Ask before sending anything to another person.</p></blockquote>
+<p>Where an app offers narrower permissions, use those as well. A written rule and an app permission are different controls. Leave your local computer disconnected if the task does not need it. OpenAI says local access requires a connection, the computer to be online and the ChatGPT desktop app to be open; screen, camera and microphone access also require device permissions.</p>
+
+<h2 id="ledger">An access ledger for one recurring responsibility</h2>
+<p>The table below is an original planning aid derived from the documents. Fill it out for each responsibility rather than giving the assistant a general mandate to help everywhere. The last column is a proposed acceptance check, not a claim about tested behavior.</p>
+<table>
+<thead><tr><th scope="col">Boundary</th><th scope="col">Documented behavior</th><th scope="col">Record and check</th></tr></thead>
+<tbody>
+<tr><td>Source access</td><td>Existing app connections can be used with granted permissions.</td><td>Name the account and allowed data. Remove connections the task does not need.</td></tr>
+<tr><td>Background research</td><td>OpenAI says this mode cannot send emails, change apps or control a computer or browser.</td><td>Decide what may be read between conversations. Read-only access still exposes information to the assistant.</td></tr>
+<tr><td>Delegated actions</td><td>Users can permit everyday actions and require approval; sensitive steps such as password changes return control to the user.</td><td>List each allowed write separately. Begin with drafts and inspect the action history.</td></tr>
+<tr><td>Memory</td><td>Turning off Memory stops new memories being shared between ChatGPT and the dot, but the dot can still use existing knowledge and learn from conversations with it.</td><td>Do not treat Memory off as a clean slate. Review what the dot remembers and the deletion option.</td></tr>
+<tr><td>Training</td><td>The Privacy Center distinguishes direct background research from information later used in eligible conversations or tasks.</td><td>Review the model-improvement setting separately from access and memory.</td></tr>
+</tbody>
+</table>
+<p>This separation matters for a calendar trial. Requiring approval before editing events does not remove read access to their contents. Turning off model improvement does not disconnect the calendar. Turning off Memory does not promise that the dot forgets everything it already knows. Each decision needs its own entry.</p>
+<p>For the model-improvement control, the Privacy Center gives the path Settings &gt; Data Controls &gt; “Improve the model for everyone.” It says background research threads and their notes are not used directly for training, but information brought into an eligible conversation or task may be used depending on settings. The original launch document separately says Business, Enterprise and Edu workspace content is not used to improve models by default.</p>
+
+<h2 id="trial">Choose a trial you can inspect</h2>
+<p>OpenAI's system card evaluates unauthorized or otherwise improper actions, including deliberately difficult workplace scenarios. Those are vendor evaluations, not a reliability guarantee for your accounts. The card explicitly warns that its adversarial consumer evaluation rates are not representative of production. There is no basis here for turning a benchmark score into an expected number of mistakes in your inbox.</p>
+<p>For the proposed schedule trial, inspect the cited events, confirm that the output stayed a draft, and look for unexpected activity. OpenAI documents Activity View in the desktop app and says the dot's profile in the updated ChatGPT app shows ongoing and background work. These are review surfaces, not independent proof that every safeguard works.</p>
+<table>
+<thead><tr><th scope="col">Your situation</th><th scope="col">Suggested decision</th></tr></thead>
+<tbody>
+<tr><td>You need a reviewable digest from an approved account.</td><td>Try a narrowly scoped, draft-only responsibility and inspect its sources.</td></tr>
+<tr><td>You cannot allow background access to the account.</td><td>Do not connect it for this trial; a no-send instruction does not solve a read-access objection.</td></tr>
+<tr><td>You need unattended purchases or password changes.</td><td>Do not design around removing the documented approval and hand-back steps.</td></tr>
+<tr><td>You administer an Enterprise workspace.</td><td>Review enabled-by-default availability, existing connections and post-trial billing before broad adoption.</td></tr>
+</tbody>
+</table>
+<p>Keep the ledger beside the recurring task. When its purpose changes from preparing a draft to updating a live calendar, review the write permission as a new decision rather than silently expanding the old one.</p>
