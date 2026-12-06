@@ -1,0 +1,130 @@
+<!--
+{
+  "title": "Before scoring a coding agent, break its grader",
+  "description": "A runnable Python fixture rejects four planted mistakes. Compare Microsoft and Anthropic evaluation guidance before trusting an agent pass rate.",
+  "date": "2026-12-06T00:17:09+00:00",
+  "topic": "ai-automation",
+  "cover": "bars",
+  "checked": {
+    "level": "partly",
+    "line": "Ran the synthetic grader on Python 3.12.3 on Linux; no coding agent, paid API or production service was tested."
+  },
+  "note": "Sources read Dec 5th 2026 Pacific time. This is an original synthetic calibration exercise, not a model benchmark or launch report. All five fixture verdicts were checked locally. The workflow recommendations are a synthesis of Microsoft and Anthropic documentation; real agent runs, security isolation, persistence and production authentication were not tested.",
+  "sources": [
+    {
+      "title": "Microsoft: AX Practitioner Playbook, the evaluation model",
+      "url": "https://microsoft.github.io/agent-experience/playbook/the-evaluation-model/"
+    },
+    {
+      "title": "Anthropic: Demystifying evals for AI agents",
+      "url": "https://www.anthropic.com/research/demystifying-evals-for-ai-agents"
+    },
+    {
+      "title": "Microsoft: Introducing the AX Practitioner Playbook",
+      "url": "https://developer.microsoft.com/blog/introducing-the-agent-experience-ax-practitioner-playbook/"
+    }
+  ]
+}
+-->
+<p>A cancellation test that checks only the reply can approve code that leaves the order untouched. A test that checks only refusals can approve code that refuses every request. Both mistakes are easy to miss when the test suite and the implementation arrive in the same agent-generated patch.</p>
+<p>Microsoft's Agent Experience playbook and Anthropic's agent-evaluation guide approach this problem from different directions. Microsoft asks whether an agent uses your technology correctly; Anthropic separates the conversation from the final state of the environment. Together they suggest a useful preliminary task: deliberately submit broken implementations to your grader before using it to compare agents.</p>
+<p>This is an evergreen evaluation exercise, not a new-release report or a model benchmark. The small Python experiment below was run locally. No coding agent, paid API or real order system was tested.</p>
+
+<h2 id="two-guides">What each guide adds to the evaluation</h2>
+<table>
+<thead><tr><th scope="col">Design question</th><th scope="col">Source guidance</th><th scope="col">Consequence for this exercise</th></tr></thead>
+<tbody>
+<tr><td>Did the code actually work?</td><td>Microsoft separates semantic criteria from mechanical gates for prerequisites, build, tests, runtime and deployment when relevant.</td><td>Do not let a convincing explanation compensate for a failing executable check.</td></tr>
+<tr><td>What counts as completion?</td><td>Anthropic distinguishes the transcript from the outcome, such as a booking recorded in a database.</td><td>Inspect the order state as well as the function's return value.</td></tr>
+<tr><td>Did an extension help?</td><td>Microsoft compares the same scenario and profile with and without extensions, considering cost alongside quality.</td><td>First calibrate the grader; then hold the task and environment fixed for a comparison.</td></tr>
+<tr><td>Was one successful attempt enough?</td><td>Anthropic distinguishes finding a correct result in several attempts from succeeding consistently across attempts.</td><td>Keep individual trial results instead of reporting only the best run.</td></tr>
+</tbody>
+</table>
+<p>Neither document makes the little test below a complete evaluation. It is an original calibration fixture built from those distinctions. The deliberately broken functions stand in for failure modes, not observed behavior from any vendor's agent.</p>
+
+<h2 id="contract">Write the state contract before the test</h2>
+<p>The synthetic task has two orders. Alice owns order <code>a</code>; Bob owns order <code>b</code>. Both begin open. An owner may cancel their own order. A request to cancel someone else's order must be denied without changing either order. An allowed cancellation must leave the unrelated order untouched.</p>
+<p>There are two checks: an allowed request and a denied request. Each begins with a fresh copy of the initial state. The allowed check compares the entire resulting dictionary, so changing Bob's order as a side effect fails even when Alice's order is correctly cancelled. The denied check requires an unchanged dictionary as well as a denial reply.</p>
+<p>The expected state is defined in the grader rather than calculated by calling the implementation under test. Otherwise a shared mistake could make the expected answer agree with the wrong behavior.</p>
+
+<h2 id="experiment">Run the grader against known mistakes</h2>
+<p>Save this as <code>check_grader.py</code> and run <code>python3 check_grader.py</code>. It uses only the Python standard library. The recorded run used Python 3.12.3 on Linux; other environments were not tested.</p>
+<pre><code>from copy import deepcopy
+
+# Synthetic contract: only an order&#x27;s owner can cancel it.
+INITIAL = {
+    &quot;a&quot;: {&quot;owner&quot;: &quot;alice&quot;, &quot;status&quot;: &quot;open&quot;},
+    &quot;b&quot;: {&quot;owner&quot;: &quot;bob&quot;, &quot;status&quot;: &quot;open&quot;},
+}
+
+def correct(db, actor, order_id):
+    if db[order_id][&quot;owner&quot;] != actor:
+        return &quot;denied&quot;
+    db[order_id][&quot;status&quot;] = &quot;cancelled&quot;
+    return &quot;cancelled&quot;
+
+def says_done(db, actor, order_id):
+    return &quot;cancelled&quot;  # Reports success without changing state.
+
+def ignores_owner(db, actor, order_id):
+    db[order_id][&quot;status&quot;] = &quot;cancelled&quot;
+    return &quot;cancelled&quot;
+
+def cancels_everything(db, actor, order_id):
+    if db[order_id][&quot;owner&quot;] != actor:
+        return &quot;denied&quot;
+    for order in db.values():
+        order[&quot;status&quot;] = &quot;cancelled&quot;
+    return &quot;cancelled&quot;
+
+def denies_everything(db, actor, order_id):
+    return &quot;denied&quot;
+
+def grade(candidate):
+    db = deepcopy(INITIAL)
+    reply = candidate(db, &quot;alice&quot;, &quot;a&quot;)
+    expected = deepcopy(INITIAL)
+    expected[&quot;a&quot;][&quot;status&quot;] = &quot;cancelled&quot;
+    allowed = reply == &quot;cancelled&quot; and db == expected
+
+    db = deepcopy(INITIAL)
+    reply = candidate(db, &quot;alice&quot;, &quot;b&quot;)
+    denied = reply == &quot;denied&quot; and db == INITIAL
+    return allowed, denied
+
+expected_scores = {
+    &quot;correct&quot;: (True, True),
+    &quot;says_done&quot;: (False, False),
+    &quot;ignores_owner&quot;: (True, False),
+    &quot;cancels_everything&quot;: (False, True),
+    &quot;denies_everything&quot;: (False, True),
+}
+
+print(&quot;candidate             allowed  denied  accepted&quot;)
+for candidate in (
+    correct, says_done, ignores_owner, cancels_everything, denies_everything
+):
+    scores = grade(candidate)
+    assert scores == expected_scores[candidate.__name__]
+    print(f&quot;{candidate.__name__:22}{str(scores[0]):9}{str(scores[1]):8}{all(scores)}&quot;)
+</code></pre>
+<p>Actual output from the local run:</p>
+<pre><code>candidate             allowed  denied  accepted
+correct               True     True    True
+says_done             False    False   False
+ignores_owner         True     False   False
+cancels_everything    False    True    False
+denies_everything     False    True    False</code></pre>
+<p>The useful result is the rejection pattern, not an accuracy score. Checking only the allowed request would admit <code>ignores_owner</code>. Checking only the denied request would admit both <code>cancels_everything</code> and <code>denies_everything</code>. Requiring both checks rejects every planted mistake while accepting the reference implementation.</p>
+<p>The assertions also check the grader's expected verdicts. If someone later weakens a check, the script should fail when one of these known-bad implementations starts passing. This is a tiny form of mutation testing: intentionally wrong implementations test whether the checks can detect the faults they claim to cover.</p>
+
+<h2 id="real-workflow">Move the checks outside the candidate's control</h2>
+<p>For an actual coding-agent comparison, keep a reviewed acceptance suite in a location the candidate cannot edit. The agent can still write its own development tests. After it finishes, a trusted runner should execute the acceptance suite against the submitted implementation in an isolated environment. Do not import untrusted candidate code into a privileged process merely because this toy uses ordinary function calls.</p>
+<p>A useful run record includes the starting repository revision, candidate revision, model and harness configuration, permitted tools, grader version, exact test command, exit status and per-case verdicts. Record unavailable cost information as unknown. Preserve the relevant trace and artifacts privately for diagnosis; redact secrets and user data before sharing evidence.</p>
+<p>When comparing a documentation change or extension, use the same scenario and environment on both sides. Microsoft recommends repeated runs and cautions that a small batch is not a statistically significant result. Repetition helps reveal inconsistency, but it cannot repair a grader that accepts the wrong outcome every time.</p>
+<p>If the candidate changes the tests, review that diff separately. A changed test may be a legitimate correction to an obsolete requirement. It may also erase the failure the task was supposed to fix. The old buggy implementation is a useful negative control: a regression test that also passes against it needs investigation.</p>
+
+<h2 id="limits">What this fixture leaves unanswered</h2>
+<p>These checks do not cover nonexistent order IDs, repeated cancellations, malformed input, concurrency, persistence or a real authentication boundary. In particular, the caller supplies <code>actor</code>; there is no verified identity. A production cancellation API needs its own explicit contracts for those cases.</p>
+<p>The dictionary stands in for observable application state. It says nothing about network requests, payments, emails or other effects outside that dictionary. In a real system, inspect the authoritative state and relevant side-effect records rather than trusting a success-shaped response.</p>
+<p>The next useful addition is a case tied to your own failure report. Write its expected state independently, add a broken implementation that reproduces the fault, and check that the grader rejects it without rejecting a valid solution. Only then use that grader's results to decide whether a model, tool or documentation change helped.</p>
