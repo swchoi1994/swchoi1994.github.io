@@ -1,0 +1,56 @@
+<!--
+{
+  "title": "Hush can click quickly. What proves the job finished?",
+  "description": "Reading Hush's latency and settling benchmarks together suggests a better desktop-agent acceptance test: check the result, not just the return.",
+  "date": "2026-12-13T07:08:00+00:00",
+  "topic": "ai-automation",
+  "cover": "window",
+  "checked": {"level": "read", "line": "Compared Hush's primary documentation; no desktop automation or benchmarks were run."},
+  "note": "Sources were read on Dec 13th 2026 at revision dbd479f997082dc48ebc4c008b7541cbf5b2ba05. All performance results are the project's reports, not independent measurements. The export acceptance plan is an original, unexecuted example, not a tested Hush recipe.",
+  "sources": [
+    {"title": "Hush README at the reviewed revision", "url": "https://raw.githubusercontent.com/OgnjenAdzic28/hush/dbd479f997082dc48ebc4c008b7541cbf5b2ba05/README.md"},
+    {"title": "Hush tool comparison and measurement limits", "url": "https://raw.githubusercontent.com/OgnjenAdzic28/hush/dbd479f997082dc48ebc4c008b7541cbf5b2ba05/docs/comparison.md"},
+    {"title": "Hush Bench: settling, result freshness and disturbance", "url": "https://raw.githubusercontent.com/OgnjenAdzic28/hush/dbd479f997082dc48ebc4c008b7541cbf5b2ba05/docs/hush-bench.md"}
+  ]
+}
+-->
+<p>A desktop agent clicks Export, gets a response, and tells you the report is ready. The window has stopped changing. The file has not arrived. That hypothetical failure is worth testing before deciding whether a faster computer-use tool makes a workflow better.</p>
+<p>Hush's own documentation gives unusually useful material for this question. Its comparison reports a fast read–click–type–read round. Its separate lab benchmark shows cases where an action returned before its result appeared. Read together, they suggest a concrete adoption rule: measure completion against the thing you need, rather than the moment the automation tool hands control back.</p>
+
+<h2 id="round-is-not-task">What the 178 ms figure actually covers</h2>
+<p>In the project's comparison dated Nov 15th 2026, Hush's persistent daemon completed a fixture round in a median of 178 ms over ten rounds on one Mac. The round read a window, clicked Increment, typed into Name, and read again. The fixture's own log had to show that both inputs landed.</p>
+<p>That is a useful tool-layer measurement. It is not a measurement of a model planning an export, waiting for a server, downloading the report and checking its contents. The comparison itself cautions that it used one machine, one fixture and few rounds per condition. Even Hush's process arrangement matters: the same document reports 630 ms when starting a fresh Hush process for each call.</p>
+<p>Do not turn those figures into a predicted speedup for your workflow. A trial needs the same app, agent, task and completion check before its elapsed times become comparable. This article does not rank the competing tools.</p>
+
+<h2 id="quiet-is-not-complete">A quiet app can still owe you a result</h2>
+<p>The Hush Bench report dated Dec 5th 2026 uses an instrumented AppKit lab application, an M4 Pro, macOS 27.2.1 and Hush 0.4.0. It distinguishes an action returning from its returned report actually showing the result. The following are the project's reported observations, not tests performed for this article.</p>
+<table>
+<thead><tr><th>Lab reaction</th><th>Result present with act alone</th><th>Result present with act plus wait</th></tr></thead>
+<tbody>
+<tr><td>Instant reaction</td><td>20 of 20 runs</td><td>20 of 20 runs</td></tr>
+<tr><td>Silent until a result at 250 ms</td><td>0 of 20 runs</td><td>20 of 20 runs</td></tr>
+<tr><td>Silent until a result at 900 ms</td><td>0 of 20 runs</td><td>20 of 20 runs</td></tr>
+<tr><td>Working indicator, then a result at 600 ms</td><td>0 of 20 runs</td><td>20 of 20 runs</td></tr>
+</tbody>
+</table>
+<p>“0 of 20” here does not mean the input failed or the application never finished. It means the report returned by <code>act</code> did not already contain the finished result. An agent treating that report as final would be looking at an intermediate state.</p>
+<p>The report explains this through accessibility-event settling: silence can be interpreted as no reaction even when work is pending. It also documents a later improvement to press handling that reduces waiting overhead. That improvement is not evidence that a silent server request now finishes before the action returns. The slow-reaction comparison still points toward an explicit result condition.</p>
+<p>The README documents waits for text, an element, a disappearance or a change. Choose a condition tied to this operation. A generic “Ready” label that was present before the click is weak evidence; a job-specific completion indication is better. A vanished spinner can mean success, failure or cancellation, so it should not be the only check.</p>
+
+<h2 id="export-acceptance">An acceptance plan for a report export</h2>
+<p>Here is an original test design for a disposable report-export workflow. It is not an executed Hush script; app labels and artifact checks must come from the application you actually use.</p>
+<ol>
+<li>Prepare a non-sensitive test account and a report with known contents. Use a unique output name and confirm that no earlier artifact with that name can satisfy the check.</li>
+<li>Record the selected report and destination before clicking Export. Start the task timer there, rather than after the application has done its expensive work.</li>
+<li>Wait for evidence associated with this export, with a bounded deadline. Preserve error text and the last observed state if the deadline expires.</li>
+<li>Check the artifact separately: the expected destination, readable format and known contents. If the agent has no authorized way to inspect it, report “UI completion observed; artifact unverified,” not “export verified.”</li>
+<li>Repeat with a delayed response and with an intentional export failure in the test environment. Neither an old file nor a disappearing progress indicator should produce a passing result.</li>
+</ol>
+<p>Keep separate fields for tool return, UI completion and verified artifact. Also record whether the user's foreground app or clipboard was disturbed. A trial can pass on speed and fail on correctness, or pass on correctness and still interrupt the person using the machine. A single success flag conceals those differences.</p>
+<p>On timeout, inspect before retrying. The first export may still finish later; a blind repeat can create duplicate work. Treat the state as unknown until the application or output resolves it.</p>
+
+<h2 id="background-boundary">Background work still needs an authority boundary</h2>
+<p>Hush describes its macOS lane as a virtual display and its Linux lane as a hidden X server. These are mechanisms for keeping work off the user's screen. The README explicitly describes a lane window sharing the same app data, so moving a window away should not be treated as isolating its account or files.</p>
+<p>The documented limits file can restrict apps and require confirmation for selected labels. Its warning matters: confirmation is not a sandbox against an agent that ignores the user. Accordingly, a pilot should use a dedicated low-privilege account and disposable data, with consequential sends, purchases and deletions kept outside the unattended task. This is a deployment recommendation, not a claim that Hush enforces account isolation.</p>
+<p>The reviewed README lists macOS and Linux support and describes Windows as next. Do not assume a Windows desktop workflow is covered by these results.</p>
+<p>Hush is worth evaluating where background desktop access solves a real problem. For the export example, the decision is specific: proceed only when the delayed and failed cases are classified correctly, the right artifact is verified, and the foreground session stays usable. A faster early return cannot substitute for any of those outcomes.</p>
