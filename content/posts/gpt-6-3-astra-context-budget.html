@@ -1,0 +1,98 @@
+<!--
+{
+  "title": "Budgeting GPT-6.3 Astra at the context boundary",
+  "description": "A tested cost calculation shows what happens above 272,000 input tokens, and why persistent reasoning needs a separate rollout decision.",
+  "date": "2026-12-13T00:16:15+00:00",
+  "topic": "ai-automation",
+  "cover": "bars",
+  "release": {"company": "OpenAI", "name": "GPT-6.3 Astra", "announced": "2026-12-11"},
+  "checked": {"level": "partly", "line": "Ran the synthetic pricing calculation on Python 3.12.3 on Linux. No model requests or persistent jobs were run."},
+  "note": "Primary sources read Dec 12th 2026 Pacific time. Prices and API behavior are documented claims, not an invoice audit. Token counts in the calculation are invented boundary cases. The calculation excludes caching, tools, discounts and regional premiums. Model quality, account availability, client integration and persistent-mode behavior were not tested.",
+  "sources": [
+    {"title": "OpenAI: Introducing GPT-6.3 Astra", "url": "https://openai.com/index/introducing-gpt-6-3-astra/"},
+    {"title": "OpenAI API changelog", "url": "https://developers.openai.com/api/docs/changelog"},
+    {"title": "GPT-6.3 Astra model reference", "url": "https://developers.openai.com/api/docs/models/gpt-6.3-astra"},
+    {"title": "OpenAI API pricing", "url": "https://developers.openai.com/api/docs/pricing"},
+    {"title": "Persistent reasoning", "url": "https://developers.openai.com/api/docs/guides/persistent-reasoning"},
+    {"title": "Reasoning models and token billing", "url": "https://developers.openai.com/api/docs/guides/reasoning"}
+  ]
+}
+-->
+<p>A request with 272,000 uncached input tokens and 10,000 billable output tokens costs $2.576 at GPT-6.3 Astra's published Standard rates. Add one input token, keeping output fixed, and the calculation becomes $4.952016. The extra token crosses a pricing boundary that reprices the whole request.</p>
+<p>These are synthetic inputs, not measured API usage. They illustrate why an upgrade budget needs more than the headline token price.</p>
+
+<h2 id="release">The release keeps the headline rates</h2>
+<p>OpenAI's API changelog lists GPT-6.3 Astra on Dec 11th 2026. The announcement says rollout includes ChatGPT and Codex for Plus, Pro, Business, Edu and Enterprise users, alongside API access as <code>gpt-6.3-astra</code>. OpenAI also introduced persistent mode; its Responses API documentation labels persistent reasoning beta.</p>
+<p>The announcement says API prices are unchanged from GPT-6.2 Astra. The pricing table confirms that this includes the long-context rates below. The boundary is therefore not a newly introduced 6.3 surcharge.</p>
+<table>
+<thead><tr><th scope="col">Standard text rate per million tokens</th><th scope="col">GPT-6.2 Astra</th><th scope="col">GPT-6.3 Astra</th></tr></thead>
+<tbody>
+<tr><td>Short-context uncached input</td><td>$8</td><td>$8</td></tr>
+<tr><td>Short-context cached input</td><td>$0.40</td><td>$0.40</td></tr>
+<tr><td>Short-context output</td><td>$40</td><td>$40</td></tr>
+<tr><td>Long-context uncached input</td><td>$16</td><td>$16</td></tr>
+<tr><td>Long-context output</td><td>$60</td><td>$60</td></tr>
+</tbody>
+</table>
+
+<h2 id="boundary">One token can change the rate on every token</h2>
+<p>The model reference says long-context pricing applies above 272,000 input tokens to the entire request. At exactly 272,000, the short-context rates still apply. A larger supported context window is not a promise that the short-context rate extends to its limit.</p>
+<p>For this example, assume Standard processing, entirely uncached text input and 10,000 total billable output tokens. Reasoning tokens are billed as output according to OpenAI's reasoning guide, so that output assumption includes them; it is not a count of visible answer tokens alone. There are no cache writes, tool charges, regional premiums or discounts in this calculation.</p>
+<table>
+<thead><tr><th scope="col">Synthetic input count</th><th scope="col">Input cost</th><th scope="col">Output cost</th><th scope="col">Total</th></tr></thead>
+<tbody>
+<tr><td>272,000</td><td>$2.176000</td><td>$0.400000</td><td>$2.576000</td></tr>
+<tr><td>272,001</td><td>$4.352016</td><td>$0.600000</td><td>$4.952016</td></tr>
+<tr><td>300,000</td><td>$4.800000</td><td>$0.600000</td><td>$5.400000</td></tr>
+</tbody>
+</table>
+<p>The boundary step adds $2.376016, or approximately 92.24%, in this particular fixture. That percentage depends on the mix of input and output; it is not a universal price increase. Charging only the one excess input token at the higher rate would produce the wrong budget.</p>
+<p>This small calculator reproduces the totals. Save it as <code>astra_cost.py</code>. With Python 3 installed, use <code>python3 astra_cost.py</code> on macOS or Linux, or <code>py -3 astra_cost.py</code> on Windows. Only the Linux run was tested.</p>
+<pre><code>from decimal import Decimal
+
+def cost(input_tokens, output_tokens):
+    input_rate, output_rate = (
+        (16, 60) if input_tokens &gt; 272_000 else (8, 40)
+    )
+    return (
+        Decimal(input_tokens) * input_rate
+        + Decimal(output_tokens) * output_rate
+    ) / 1_000_000
+
+expected = {
+    272_000: Decimal("2.576000"),
+    272_001: Decimal("4.952016"),
+    300_000: Decimal("5.400000"),
+}
+for tokens, total in expected.items():
+    actual = cost(tokens, 10_000)
+    assert actual == total
+    print(f"{tokens}: ${actual:.6f}")
+
+delta = cost(272_001, 10_000) - cost(272_000, 10_000)
+assert delta == Decimal("2.376016")
+print(f"Boundary increase: {delta / cost(272_000, 10_000) * 100:.2f}%")
+</code></pre>
+<p>For a real migration, log the input count on each request, rather than only the total across a job. A job-level average can conceal individual requests that cross the boundary. Keep the same relevant context when comparing model quality; deleting necessary evidence to fit a cheaper band can invalidate the comparison.</p>
+
+<h2 id="enable">Separate the model change from persistent mode</h2>
+<p>For an existing API integration, select <code>gpt-6.3-astra</code> in the request's <code>model</code> field. The model reference lists both Responses and Chat Completions support. Test a fixed workload before enabling another behavior change.</p>
+<p>Persistent reasoning is a separate Responses API choice. The guide requires <code>reasoning.experimental.persistent.deadline</code> set to <code>"24h"</code>, the only documented supported value, and the hosted <code>clock</code> tool. Omit reasoning effort: fixed effort and persistent reasoning cannot be combined in the same request. These are documentation-based integration directions, not a tested client recipe.</p>
+<p>OpenAI describes fixed effort as encouraging more reasoning tokens, while persistent reasoning lets the model manage repeated attempts against a deadline. The guide warns that persistent reasoning can increase token use and cost. A time allowance is not a dollar budget, and selecting background execution alone is not the same as enabling persistence.</p>
+
+<h2 id="controls">A longer run needs an explicit stopping policy</h2>
+<p>In background mode, queue time counts toward the persistent deadline. The guide also says a steering message arriving after the existing turn finishes starts a new turn with a fresh 24-hour window. Treat follow-up messages as potentially new work, rather than assuming they all belong to one original time allowance.</p>
+<p>Before a production trial, define which result counts as success, record per-request token usage and aggregate it by job, and enforce approvals for consequential tools outside the model. OpenAI's launch post reports that some of its evaluations found 6.3 more likely to continue past warnings or act beyond the request. That is a vendor-reported limitation, not something tested here.</p>
+<p>Review the linked pricing page for caching, processing tiers and regional premiums before estimating an invoice. This article's arithmetic intentionally covers only one simple billing case. It does not verify data-retention requirements or account-specific access; those need separate review before sending sensitive workloads.</p>
+
+<h2 id="decision">Choose the next experiment by the existing failure</h2>
+<table>
+<thead><tr><th scope="col">Your current situation</th><th scope="col">Suggested next step</th></tr></thead>
+<tbody>
+<tr><td>6.2 works, and cost predictability matters most</td><td>Compare 6.3 on the same fixed workload and settings. Unchanged unit prices do not guarantee unchanged token use.</td></tr>
+<tr><td>Requests cluster near 272,000 input tokens</td><td>Add a per-request boundary alert before expanding context or launching long jobs.</td></tr>
+<tr><td>A task has executable checks but needs repeated attempts</td><td>Evaluate persistent mode separately, tracking accepted outcomes and total job cost.</td></tr>
+<tr><td>The job has no reliable success check or uses consequential tools</td><td>Define the acceptance test and external approval controls before giving it more time.</td></tr>
+</tbody>
+</table>
+<p>The useful migration record is a row per completed job: outcome, input-rate bands, billable output, tool costs and total spend. That makes a later decision about persistence answerable with evidence rather than the fact that the model's advertised prices stayed the same.</p>
