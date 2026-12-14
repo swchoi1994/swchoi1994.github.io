@@ -1,0 +1,58 @@
+<!--
+{
+  "title": "An AI SSD has to beat the bytes you already skip",
+  "description": "A worked break-even model for computational storage, using Phison's preview and DuckDB's existing pruning as a reality check.",
+  "date": "2026-12-14T00:17:00+00:00",
+  "topic": "ai-automation",
+  "cover": "chip",
+  "checked": {"level": "partly", "line": "The illustrative arithmetic ran in Python; no SSD or DuckDB performance was tested."},
+  "note": "Source-based analysis, not a product review or new-release report. Phison's Nov 17th 2026 preview and DuckDB's Parquet documentation were read on Dec 13th 2026 Pacific time. All workload inputs are hypothetical. Hardware throughput, framework compatibility, pricing and availability were not independently verified.",
+  "sources": [
+    {"title": "Phison: SC26 storage architecture preview", "url": "https://www.phison.com/sc26-phison-unveils-three-next-generation-storage-innovations-for-the-new-compute-era/"},
+    {"title": "DuckDB: Reading and Writing Parquet Files", "url": "https://duckdb.org/docs/2.0/data/parquet/overview"}
+  ]
+}
+-->
+<p>A drive that returns 1 GB instead of transferring 100 GB sounds like an easy purchase. But it still has to inspect the data, perform the operation and return a correct result. If the existing query engine already skips most of the file, the comparison becomes harder still.</p>
+<p>Phison's computational-storage preview makes this a useful budgeting exercise. The question is how much processing time the avoided transfer can pay for. The calculation below is a screening tool for a future evaluation, not a benchmark of Phison hardware.</p>
+
+<h2 id="claim">What the preview actually promises</h2>
+<p>In its Nov 17th 2026 announcement, Phison describes an integrated NPU, 64 GB of memory and 130 GB/s of memory bandwidth. It says the architecture can return relevant results rather than entire datasets, potentially reducing transfers by 10 to 100 times for applicable workloads. It also lists support for PyTorch, vLLM, OpenVINO and llama.cpp. These are vendor claims, not compatibility tests performed here.</p>
+<p>The announcement separately gives the X3 enterprise SSD controller a target of up to 28 GB/s sequential throughput. That is not a measured host-transfer rate for the computational-storage design. Nor is 130 GB/s memory bandwidth an end-to-end scan-and-filter speed. Substituting either number into a workload estimate would skip the very measurement that matters.</p>
+<p>Phison explicitly warns that many of the products and features are still in development and that release timing may change. This older preview supplies the motivation for the analysis; it is not evidence that an orderable product now meets these specifications.</p>
+
+<h2 id="budget">Put a time budget on the avoided transfer</h2>
+<p>Consider a deliberately simplified, serial model. Let D be the bytes scanned, B the effective transfer rate to the host, r the fraction of input bytes returned, S the effective on-drive scan-and-process rate, and L the offload setup time. Use decimal GB and seconds consistently. For a favorable host baseline, initially charge no host CPU processing time.</p>
+<pre><code>host time    = D / B
+offload time = D / S + r * D / B + L
+offload wins when D / S &lt; (1 - r) * D / B - L</code></pre>
+<p>The right-hand side is the time available to do the on-drive work. If it is zero or negative, no finite processing rate wins under these assumptions. If host processing adds non-overlapped time H, add H to that budget. If transfer and processing overlap, this serial model no longer predicts their combined elapsed time; measure the pipeline instead.</p>
+<p>For the following made-up workload, D is 100 GB, B is 7 GB/s, S is 10 GB/s and L is 0.1 seconds. None is a Phison specification or a measured result. The host baseline takes 14.29 seconds.</p>
+<table>
+<thead><tr><th scope="col">Returned fraction</th><th scope="col">Returned data</th><th scope="col">Offload time</th><th scope="col">S must exceed</th></tr></thead>
+<tbody>
+<tr><td>1%</td><td>1 GB</td><td>10.24 s</td><td>7.12 GB/s</td></tr>
+<tr><td>10%</td><td>10 GB</td><td>11.53 s</td><td>7.84 GB/s</td></tr>
+<tr><td>50%</td><td>50 GB</td><td>17.24 s</td><td>14.20 GB/s</td></tr>
+<tr><td>90%</td><td>90 GB</td><td>22.96 s</td><td>75.27 GB/s</td></tr>
+</tbody>
+</table>
+<p>Thresholds are rounded; the unrounded inequality decides a tie. A 100-fold reduction in returned bytes in the first row still leaves roughly ten seconds of local processing. In the last row, offloading loses even though it transfers fewer bytes. Transfer reduction and elapsed-time reduction are different quantities.</p>
+<p>This Python calculation was run to check the table and the break-even condition:</p>
+<pre><code>D, B, S, L = 100, 7, 10, 0.1
+host = D / B
+for r in [0.01, 0.1, 0.5, 0.9]:
+    budget = (1 - r) * D / B - L
+    offload = D / S + r * D / B + L
+    print(f"{r:.0%}: {offload:.2f}s; S &gt; {D / budget:.2f}GB/s")
+    assert (offload &lt; host) == (S &gt; D / budget)</code></pre>
+
+<h2 id="baseline">The host may not read 100 GB either</h2>
+<p>DuckDB's Parquet documentation describes automatic projection pushdown: only columns required by the query are read. It also describes filter pushdown, which can skip parts of a file using zonemaps when the file contains them. That is a software baseline worth checking before budgeting a storage accelerator.</p>
+<p>Suppose, again hypothetically, a host query can prune the 100 GB dataset down to 5 GB of actual reads. At the same assumed 7 GB/s, its transfer-only time becomes 0.71 seconds. Comparing that query with the full-scan 14.29-second baseline would overstate the opportunity for offloading. The drive might support pruning too; that needs to be established rather than assumed.</p>
+<p>Once the two paths read different amounts, replace D with separately measured input volumes for each path. Keep compressed storage bytes, decoded processing bytes and returned bytes distinct. A result containing 1% of the rows need not contain 1% of the input bytes.</p>
+
+<h2 id="trial">A purchase test with a defensible baseline</h2>
+<p>Start with a representative query and record the existing engine's actual bytes read, result size, elapsed time and CPU use. Preserve its pruning and caching optimizations. Then ask the storage vendor to run the same operation and produce the same result, reporting setup time and sustained scan-and-process throughput separately from memory bandwidth.</p>
+<p>Repeat with cold and warm caches and with the concurrency the application expects. Check what happens when the requested operation is unsupported: a fallback that sends all data to the host changes the transfer budget. Also ask which framework versions, operators and numeric formats are supported; a framework name in an announcement is not a tested application configuration.</p>
+<p>A selective scan that still moves substantial data after ordinary pruning is a reasonable candidate for a trial. A workload that already avoids those reads needs a different justification, such as freeing host CPU capacity. Keep that benefit as its own measured outcome rather than calling every reduction in transferred bytes a speedup.</p>
