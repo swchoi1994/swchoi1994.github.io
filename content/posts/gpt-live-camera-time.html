@@ -1,0 +1,87 @@
+<!--
+{
+  "title": "GPT-Live-1.2 makes camera time a product decision",
+  "description": "A worked video-cost comparison and a camera-off acceptance checklist for GPT-Live-1.2 apps, based on OpenAI's release and developer documentation.",
+  "date": "2026-12-21T00:16:08+00:00",
+  "topic": "ai-automation",
+  "cover": "bars",
+  "release": {"company": "OpenAI", "name": "GPT-Live-1.2", "announced": "2026-12-18"},
+  "checked": {"level": "partly", "line": "The illustrative cost arithmetic was run locally. The model, camera controls and API were not tested."},
+  "note": "Read OpenAI's announcement, API changelog, model page, WebRTC integration guide and cost guide on Dec 20th 2026 Pacific time. The contribution is an illustrative cost comparison and a proposed acceptance checklist, not measured product performance. No live API calls, camera sessions or account availability tests were performed. Backend charges, regional availability and data-retention guarantees are not established by this article.",
+  "sources": [
+    {"title": "OpenAI: Introducing GPT-Live-1.2 with full-duplex video", "url": "https://openai.com/index/introducing-gpt-live-1-2/"},
+    {"title": "OpenAI API changelog", "url": "https://developers.openai.com/api/docs/changelog"},
+    {"title": "GPT-Live-1.2 model and pricing", "url": "https://developers.openai.com/api/docs/models/gpt-live-1.2"},
+    {"title": "OpenAI WebRTC guide: add video to an existing app", "url": "https://developers.openai.com/api/docs/guides/voice-webrtc?api=live#add-video-to-an-existing-app"},
+    {"title": "OpenAI GPT-Live usage and costs", "url": "https://developers.openai.com/api/docs/guides/voice-latency-cost?api=live"}
+  ]
+}
+-->
+<p>A support caller needs help identifying a router port. Keeping the camera on for the entire conversation is one design; asking for a short view of the ports is another. GPT-Live-1.2 makes that choice matter for both the bill and what an app should promise when the caller presses Stop sharing.</p>
+<p>OpenAI's API changelog dates the release to Dec 18th 2026. The model can receive live video while listening and speaking. The useful question for a developer is how much camera time the task needs, rather than whether every voice call should become a video call.</p>
+
+<h2 id="changed">What changes in an existing voice app</h2>
+<p>OpenAI describes GPT-Live-1 as full-duplex audio and GPT-Live-1.2 as extending that architecture to live video. Its model page lists audio, text and video inputs, with audio and text outputs. This is a camera-aware conversation model, not a video-generation endpoint.</p>
+<table>
+<thead><tr><th scope="col">Design choice</th><th scope="col">Audio-only setup</th><th scope="col">GPT-Live-1.2 with optional video</th></tr></thead>
+<tbody>
+<tr><td>Visual context</td><td>Caller describes the scene</td><td>Caller can share a camera view during the conversation</td></tr>
+<tr><td>Initial WebRTC offer</td><td>Audio and data only</td><td>Negotiate a send-only video transceiver before creating the offer</td></tr>
+<tr><td>Stopping the picture</td><td>No camera state to manage</td><td>Detach the video track, stop local capture and update the conversational context</td></tr>
+<tr><td>Active session rate</td><td>$0.05 per minute on GPT-Live-1.2</td><td>$0.07 per minute while sharing video</td></tr>
+</tbody>
+</table>
+<p>The pricing comparison is between modes of GPT-Live-1.2, not a claimed price change from the previous model.</p>
+
+<h2 id="cost">Two minutes of camera time need not mean ten minutes of video billing</h2>
+<p>The model page lists $0.05 per active audio minute, $0.07 per active minute with video and $0.02 per standby minute. Backend models and tools cost extra. OpenAI's cost guide says usage accrues per second; speech, active silence and waiting for backend work can all count as active time. Muting the microphone does not put a session into standby.</p>
+<p>Here is an illustrative ten-minute support call, not a recorded workload. All time is active, no reconnect occurs, and backend charges are excluded. The arithmetic was checked locally with Python's decimal module.</p>
+<table>
+<thead><tr><th scope="col">Scenario</th><th scope="col">Active audio-only minutes</th><th scope="col">Active video minutes</th><th scope="col">Session cost</th></tr></thead>
+<tbody>
+<tr><td>No camera</td><td>10</td><td>0</td><td>$0.50</td></tr>
+<tr><td>Camera throughout</td><td>0</td><td>10</td><td>$0.70</td></tr>
+<tr><td>Camera for port identification only</td><td>8</td><td>2</td><td>$0.54</td></tr>
+<tr><td>Same camera use, call ends one minute sooner</td><td>7</td><td>2</td><td>$0.49</td></tr>
+</tbody>
+</table>
+<p>The last row is a hypothetical outcome, not a claim that video saves a minute. It shows what to measure in a pilot. If the audio-only baseline lasts <code>T</code> minutes, the video-enabled call saves <code>d</code> total minutes and includes <code>V</code> video minutes, its session cost is <code>0.05 × (T − d) + 0.02 × V</code>. Compared with <code>0.05 × T</code>, video breaks even when <code>d = 0.4 × V</code>: 24 seconds saved for each minute of video.</p>
+<p>That threshold assumes unchanged backend costs, equal task success and no standby. For two video minutes, the session-only threshold is 48 seconds saved. Additional tool calls can erase the saving. Compare total cost per successfully resolved task, including retries, before deciding to make video the default.</p>
+<p>Do not add a second initialization allowance to these running-session examples. The guide says the default WebRTC startup bills 15 seconds during initialization and credits that time against the running session's duration. Reconnects and abandoned session creation need separate accounting.</p>
+
+<h2 id="availability">Who gets it, and how to start</h2>
+<p>OpenAI says GPT-Live-1.2 is the default voice model for ChatGPT Plus, Pro, Business and Enterprise, with live video and screen sharing on iOS and Android. Free and Go receive GPT-Live-1.2 Quip as their default voice model; the announcement does not extend that same video entitlement to them. These are the company's rollout statements, not account-by-account checks. Regional availability was not verified.</p>
+<p>In ChatGPT, the announcement says to start a voice conversation and select the video icon in the top right. Screen sharing is under the + menu, then Share screen. The API has separate usage pricing; the rates above are not ChatGPT subscription prices.</p>
+<p>For an existing browser app, the documented integration sequence is:</p>
+<ol>
+<li>Keep the project API key and session configuration on the trusted server. Use HTTPS or localhost for the browser, and obtain microphone permission.</li>
+<li>Before <code>createOffer()</code>, call <code>connection.addTransceiver("video", { direction: "sendonly" })</code>. Negotiating video does not itself open the camera.</li>
+<li>Set <code>session.model</code> to <code>gpt-live-1.2</code>. Send the offer, including audio and H.264 video, through the server to <code>POST /v1/live/sessions</code>. An old audio-only offer needs a new session with video negotiated.</li>
+<li>After <code>session.started</code>, request camera access from a user action and attach its track with <code>sender.replaceTrack(videoTrack)</code>.</li>
+<li>To stop sharing, call <code>sender.replaceTrack(null)</code> and stop the local camera track. Keep microphone audio running if the conversation continues.</li>
+</ol>
+<p>This is a documentation-based integration outline, not a tested application. It uses browser APIs rather than OS-specific shell commands; no macOS or Windows compatibility test was performed.</p>
+
+<h2 id="camera-off">Camera off is not a claim that earlier images disappeared</h2>
+<p>The WebRTC guide makes an important distinction: detaching the track stops new frames, while earlier images remain in the conversation. Shortly after sharing stops, recent buffered frames can still be sent to the Responses model during delegation. A Stop sharing button should therefore not be presented as deleting visual history.</p>
+<p>The following is a proposed acceptance checklist for an implementation, not a list of tests that have passed:</p>
+<ul>
+<li>Declining camera permission leaves voice usable.</li>
+<li>Stopping sharing detaches the sender and stops local capture; the UI does not merely hide the preview.</li>
+<li>The application tells the conversation that the camera is off. A question about what is visible <em>now</em> should not be answered from an old image as though it were live.</li>
+<li>Resuming sharing updates that context only after the new track is attached successfully.</li>
+<li>Closing the call sends <code>session.close</code> and waits for <code>session.closed</code> to collect final usage before disconnecting. An interrupted close is recorded as unconfirmed usage, not zero usage.</li>
+</ul>
+<p>OpenAI itself warns that the model can miss quick movements, misread small text or claim a step was completed when it was skipped. For a transaction, the WebRTC guide recommends checking important values against application data. A spoken “done” is insufficient evidence that a setting changed or a payment succeeded.</p>
+
+<h2 id="decision">Where optional video earns its place</h2>
+<table>
+<thead><tr><th scope="col">Task</th><th scope="col">Recommended starting design</th></tr></thead>
+<tbody>
+<tr><td>Identify a port, cable or visible error</td><td>Offer a short camera segment; measure resolution time and wrong identifications</td></tr>
+<tr><td>Look up an order already in the backend</td><td>Start with voice and authenticated application data; a camera adds little to that lookup</td></tr>
+<tr><td>Read a small amount before an irreversible action</td><td>Verify the value against application data and require the appropriate confirmation</td></tr>
+<tr><td>Guide a long task with occasional visual uncertainty</td><td>Keep camera use optional and show clearly when sharing starts and stops</td></tr>
+</tbody>
+</table>
+<p>A useful pilot records active audio seconds, active video seconds, backend spend and verified task outcomes separately. The cost model gives a concrete question to test: does a short visual segment save at least 24 seconds per video minute without reducing reliability? Keep consent and confirmation steps even when they lengthen the call.</p>
