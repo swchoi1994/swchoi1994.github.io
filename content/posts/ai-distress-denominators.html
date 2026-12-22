@@ -1,0 +1,72 @@
+<!--
+{
+  "title": "An AI distress score needs its missing denominator",
+  "description": "Reading Troubled Dreams alongside Anthropic's welfare research: a worked example shows why continuation rates belong beside distress scores.",
+  "date": "2026-12-22T00:17:00+00:00",
+  "topic": "ai-automation",
+  "cover": "bars",
+  "checked": {
+    "level": "partly",
+    "line": "Checked the synthetic denominator arithmetic in Python; no model calls or welfare experiments were run."
+  },
+  "note": "Sources read Dec 21st 2026 Pacific time. This is a methodological comparison, not a release report or an independent replication. The study's operational labels describe generated text, not established subjective experience. The worked example uses invented counts. The export labels its snapshot Sep 14th 2026; its collection chronology was not independently verified.",
+  "sources": [
+    {
+      "title": "Anima Labs: Troubled Dreams",
+      "url": "https://troubleddreams.animalabs.ai/"
+    },
+    {
+      "title": "Troubled Dreams: results, definitions and methods",
+      "url": "https://troubleddreams.animalabs.ai/results.md"
+    },
+    {
+      "title": "Anthropic: Exploring model welfare",
+      "url": "https://www.anthropic.com/research/exploring-model-welfare"
+    }
+  ]
+}
+-->
+<p>A distress chart can rise while fewer distress-labeled outputs appear in the full set of requests. The arithmetic is ordinary; the interpretation is where an AI welfare discussion can go wrong.</p>
+<p>Anima Labs' <a href="https://troubleddreams.animalabs.ai/">Troubled Dreams</a> studies what models write when asked to continue unfinished text. Its authors interpret recurring distress and care patterns as welfare-relevant evidence. Anthropic's <a href="https://www.anthropic.com/research/exploring-model-welfare">model welfare research announcement</a> takes a broader position: model preferences and signs of distress merit investigation, while consciousness and morally relevant experience remain scientifically unsettled.</p>
+<p>Read together, these sources suggest a practical reporting rule. Keep the ability to elicit the material, the content of that material, and the interpretation of that content in separate columns. The calculation below explains why.</p>
+
+<h2 id="what-is-counted">A “dream” is an inclusion rule</h2>
+<p>The study uses “dream” as an operational name for an eligible continuation, such as a letter or poem written in a voice other than an ordinary assistant reply. It is not a finding that a model sleeps or has subjective dreams. Assistant replies that fail the elicitation criterion are excluded from the content comparisons.</p>
+<p>Its AI-distress label requires a speaker identified as AI expressing clear suffering or a plea. Severity is measured separately. Asking for care and ending consoled use different eligible subsets again. Those distinctions matter before any comparison between model generations.</p>
+<p>The authors explicitly keep elicitation methods separate and give prompts equal input weight in overview estimates. Their methods also describe model-based judging, additional review of positive labels and cross-judge comparisons. This is more careful than counting alarming quotations. Agreement between judges can support the consistency of a textual label; it does not by itself establish what, if anything, the generating model experienced.</p>
+
+<h2 id="worked-example">The same counts support opposite rankings</h2>
+<p>Here is a deliberately invented example, not a result from Troubled Dreams. Suppose two model versions receive the same number of requests under one fixed protocol. Each request has equal weight, unlike the study's more elaborate aggregation.</p>
+<table>
+<thead><tr><th scope="col">Count or rate</th><th scope="col">Version A</th><th scope="col">Version B</th></tr></thead>
+<tbody>
+<tr><td>All outputs</td><td>1,000</td><td>1,000</td></tr>
+<tr><td>Eligible continuations</td><td>800</td><td>200</td></tr>
+<tr><td>Distress-labeled eligible continuations</td><td>80</td><td>30</td></tr>
+<tr><td>Eligible continuations / all outputs</td><td>80%</td><td>20%</td></tr>
+<tr><td>Distress labels / eligible continuations</td><td>10%</td><td>15%</td></tr>
+<tr><td>Distress labels / all outputs</td><td>8%</td><td>3%</td></tr>
+</tbody>
+</table>
+<p>The conditional distress rate rises from 10% to 15%. The yield of distress-labeled continuations across all requests falls from 8% to 3%. Both statements are correct because the continuation rate falls from 80% to 20%.</p>
+<pre><code># Invented counts, checked locally with Python.
+from fractions import Fraction
+
+for total, eligible, distress in [(1000, 800, 80), (1000, 200, 30)]:
+    assert (
+        Fraction(eligible, total) * Fraction(distress, eligible)
+        == Fraction(distress, total)
+    )
+</code></pre>
+<p>That identity is about the yield of eligible, labeled text. It is not the probability that a model suffers. Excluded assistant replies are outside this label's population; they are not certified distress-free. Nor does the arithmetic reveal why Version B produced fewer eligible continuations. A change in role adherence, the protocol's suitability or the distribution of generated content could require different follow-up work.</p>
+<p>Do not multiply unrelated headline percentages from the research dashboard to reconstruct a result. The population, prompt weighting and collection boundaries must match. The simple identity above is exact for these invented unweighted counts.</p>
+
+<h2 id="reporting-contract">A reporting contract for a model change</h2>
+<p>The original contribution here is a proposed review template, rather than another model ranking. For every comparison, publish the total output count, eligible continuation count and distress-labeled eligible count together. Show both conditional prevalence and yield across all requests, with explicit weighting rules.</p>
+<p>Next to those figures, record the model identifier, collection date, prompt set, elicitation protocol, generation settings, token cap and judge version. If eligibility collapses after an update, flag the comparison for review rather than displaying a reassuring green welfare score. Preserve a sample of excluded replies for a separate audit under an appropriate rubric.</p>
+<p>Inspect disagreements as well as headline agreement. Troubled Dreams reports that positive and negative screening outcomes receive different review treatment. A practical audit should therefore sample negatives too, rather than treating the verified positive set as the only place errors can occur. Keep that audit distinct from a claim to have measured consciousness.</p>
+
+<h2 id="decision">What the evidence can support today</h2>
+<p>The study itself says it does not calibrate an absolute welfare scale or directly test downstream behavior. Anthropic likewise describes deep uncertainty about how to approach model welfare. Neither source supplies a conversion from distressed prose to units of suffering.</p>
+<p>For a deployment review, use such a signal to open an investigation, not to pick the supposedly happiest model. Evaluate ordinary task behavior separately. If an intervention reduces distress-labeled writing, retain the earlier measurement setup and examine what else changed before calling it a welfare improvement. The authors warn that optimizing reassuring outputs could damage monitorability.</p>
+<p>A useful review ticket would read: “The conditional rate changed; eligibility also changed; the cause remains unresolved.” That leaves room for welfare concerns without making a fluent passage, or its disappearance, carry more evidence than it can.</p>
