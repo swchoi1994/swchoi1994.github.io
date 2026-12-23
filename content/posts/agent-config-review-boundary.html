@@ -1,0 +1,63 @@
+<!--
+{
+  "title": "A trusted repository can acquire an untrusted startup",
+  "description": "AI Hulud exposes a gap between trusting a folder and reviewing its next change. A source-based review gate for agent hooks and CI workflows.",
+  "date": "2026-12-23T00:16:00+00:00",
+  "topic": "ai-automation",
+  "cover": "shield",
+  "checked": {"level": "read", "line": "Compared AIR's campaign report with Claude Code, VS Code and GitHub documentation; no malware or defenses were executed."},
+  "note": "Sources read Dec 22nd 2026 Pacific time. Campaign observations are attributed to AIR and were not independently reproduced. Current documentation does not establish behavior in every affected historical client version. The review matrix and hypothetical change example are editorial recommendations, not tested protection or a compromise assessment.",
+  "sources": [
+    {"title": "AIR Research Lab: AI Hulud campaign investigation", "url": "https://www.air.security/blog-posts/ai-hulud"},
+    {"title": "Claude Code: Hooks reference and security considerations", "url": "https://code.claude.com/docs/en/hooks"},
+    {"title": "Visual Studio Code: Workspace Trust", "url": "https://code.visualstudio.com/docs/editing/workspaces/workspace-trust"},
+    {"title": "GitHub: About code owners", "url": "https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners"}
+  ]
+}
+-->
+<p>The awkward detail in AIR Research Lab's AI Hulud investigation is where the malicious files landed: repositories the developers already owned. A familiar account name was still attached to the project. What had changed was the configuration that told a coding agent or editor what to run.</p>
+
+<p>A useful response is to make startup behavior a separate review decision. “We trust this repository” is too broad to answer whether a newly changed hook should run with a developer's credentials. The comparison below turns that distinction into a proposed review gate. It is based on documents, not a malware test.</p>
+
+<h2 id="evidence">What the investigation establishes—and leaves open</h2>
+<p><a href="https://www.air.security/blog-posts/ai-hulud">AIR reports</a> that stolen GitHub tokens were used to plant agent configuration files and a credential-stealing loader in victims' repositories. It also describes a separate delivery route through modified GitHub Actions workflows. The report identifies activity on Dec 7th 2026 and follow-up observations on Dec 10th 2026; those are historical observations, not a claim about how many repositories remain affected today.</p>
+
+<p>The researchers say they analyzed loader files statically without running them. They found evidence of execution inside pipelines, but no evidence establishing what, if anything, reached the collection server. That distinction matters: finding a suspicious configuration, showing that its command executed, and proving data theft are different findings. This article does not collapse them into a single compromise count.</p>
+
+<p>Nor should the headline become “every folder open automatically steals credentials.” AIR itself describes a trust prompt as a boundary. The exact path depends on the tool, session type, configuration and permissions. Current vendor documentation helps explain those boundaries, but cannot retroactively verify each affected installation.</p>
+
+<h2 id="boundaries">The controls answer different questions</h2>
+<table>
+<thead><tr><th scope="col">Control</th><th scope="col">Documented behavior</th><th scope="col">Review implication</th></tr></thead>
+<tbody>
+<tr><td>Claude Code interactive workspace trust</td><td>The hooks reference says settings-file hooks wait for workspace trust. Command hooks run with the user's permissions.</td><td>Review the command and the files it invokes before accepting trust. A hook intended as a safeguard is executable configuration too.</td></tr>
+<tr><td>Claude Code non-interactive sessions</td><td>The reference says <code>-p</code> and SDK sessions treat the folder as trusted without showing the dialog.</td><td>A batch runner needs its own pre-execution review; do not assume an interactive prompt will stop it.</td></tr>
+<tr><td>VS Code Restricted Mode</td><td>Microsoft documents restrictions on agents, tasks, terminals and other execution features. Trust can be inherited from a parent folder.</td><td>Check the actual trust state and parent-folder entries. Merely placing an unfamiliar checkout in a familiar directory can defeat the intended separation.</td></tr>
+<tr><td>GitHub CODEOWNERS</td><td>Matching changes request owner review. Making that approval mandatory requires the corresponding repository protection setting.</td><td>A CODEOWNERS file alone is not an enforced merge gate. Protect the ownership file as well as the startup configuration.</td></tr>
+</tbody>
+</table>
+
+<p>These controls are not interchangeable. VS Code's Restricted Mode does not govern a standalone command-line agent launched elsewhere. Microsoft also warns that a malicious extension can ignore Restricted Mode. GitHub review rules govern changes to protected branches, not every local edit or every branch a developer might open.</p>
+
+<h2 id="review-record">Review the execution path, not just the settings diff</h2>
+<p>For a team review record, use four fields: the revision being reviewed, the startup trigger, the executable or script reached by that trigger, and the credentials available to the process. Add the reviewer and the reason that access is necessary. This is a proposed record format, not a product feature.</p>
+
+<p>The review boundary should include the files reached by configuration. For example, a hypothetical repository already has an approved startup hook that calls <code>scripts/project-init.js</code>. Tomorrow's pull request changes only that script. The settings diff is empty, but the code that runs at startup has changed. Reviewing only <code>.claude/settings.json</code> would miss the consequential change.</p>
+
+<p>Now consider a second hypothetical change: the startup files are unchanged, but an automation job receives a deployment credential it did not previously have. The executable is the same; its available access is not. Revisit the record for that change too. Approval should cover the combination of behavior and access, rather than permanently blessing a filename.</p>
+
+<p>A practical review scope starts with the agent settings and rules actually used by the team, editor task definitions, CI workflows, and their referenced scripts or actions. Expand it when a reviewed script delegates to something else. A short configuration file is not evidence that the execution path is short.</p>
+
+<ol>
+<li>Inspect proposed changes through a non-executing source view before starting the project or its agent. Do not run a proposed setup command merely to discover what it does.</li>
+<li>Compare the reviewed revision with the revision about to run. Reopen review when startup behavior, its referenced dependencies, or credential access changes.</li>
+<li>Assign reviewers to both configuration and the code it invokes. In GitHub, verify that required code-owner review is actually enabled and that ownership rules themselves are protected.</li>
+<li>For first evaluation, use an environment without production credentials and grant only the access needed for the task. This limits potential exposure; it does not prove the code safe.</li>
+</ol>
+
+<h2 id="incident-boundary">When prevention has already failed</h2>
+<p>If the suspicious startup may have run, stop treating the problem as a settings cleanup. AIR warns that this loader includes a destructive token-monitor mechanism, with earlier reports linking it to token revocation. Its response guidance calls for checking the affected machine before revoking credentials and rotating from a clean device. Do not interpret that warning as permission to keep using a suspected stolen token: escalate containment and rotation together to incident responders.</p>
+
+<p>Preserve relevant evidence and keep the affected repository out of agent-enabled tools while the incident is assessed. Removing a configuration file cannot establish that earlier execution had no consequences. The campaign report's response section is the place to start; this article is not a recovery procedure.</p>
+
+<p>For ordinary development, the concrete change is smaller: when a startup script changes, its review should travel with the revision that will execute. A folder-level trust decision is useful, but it is not that review record.</p>
