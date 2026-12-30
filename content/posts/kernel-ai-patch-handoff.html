@@ -1,0 +1,71 @@
+<!--
+{
+  "title": "An AI-written kernel patch needs a human handoff",
+  "description": "Compare Linux kernel guidance on AI tools, disclosure and sign-off. A proposed review packet separates testing evidence from permission to submit.",
+  "date": "2026-12-30T00:16:00+00:00",
+  "topic": "ai-automation",
+  "cover": "doc",
+  "checked": {"level": "read", "line": "Compared three Linux kernel process documents; no kernel patch, build or coding assistant was tested."},
+  "note": "Sources read Dec 29th 2026 Pacific time from the kernel documentation's /next/ tree. This is a documentation comparison, not a release announcement or legal opinion. The handoff record and hypothetical example are editorial proposals, not an official submission form. No kernel code was run, no patch was submitted, and maintainer acceptance was not tested. Documentation and subsystem expectations can change.",
+  "sources": [
+    {"title": "Linux kernel: AI Coding Assistants", "url": "https://www.kernel.org/doc/html/next/process/coding-assistants.html"},
+    {"title": "Linux kernel: Kernel Guidelines for Tool-Generated Content", "url": "https://www.kernel.org/doc/html/next/process/generated-content.html"},
+    {"title": "Linux kernel: Submitting patches", "url": "https://www.kernel.org/doc/html/next/process/submitting-patches.html"}
+  ]
+}
+-->
+<p>A coding assistant can prepare a kernel commit without being allowed to finish the submission. The Linux kernel's AI coding guidance makes that boundary explicit: the assistant must not add a <code>Signed-off-by</code> tag, and it must leave reporting to a human. That changes what a useful agent deliverable looks like. A patch file alone leaves too much work hidden.</p>
+
+<p>Reading that guidance alongside the kernel's tool-generated-content and patch-submission documents suggests a better handoff: give the human a reviewable patch plus a short record of its origin, verification and unresolved questions. The record below is an editorial proposal. It is not a kernel requirement or a substitute for reading the relevant subsystem's instructions.</p>
+
+<h2 id="different-decisions">The documents address different decisions</h2>
+<table>
+<thead><tr><th scope="col">Document</th><th scope="col">What it establishes</th><th scope="col">What that does not establish</th></tr></thead>
+<tbody>
+<tr><td>AI Coding Assistants</td><td>The human reviews generated code, takes responsibility and supplies the DCO sign-off. For bug fixing, the assistant is expected to investigate, attempt reproduction, fix and verify.</td><td>A finished agent session is not permission to send a report or certify its origin.</td></tr>
+<tr><td>Tool-Generated Content</td><td>Meaningful tool-generated contributions need transparency about their origin. Contributors must understand and defend what they submit.</td><td>Disclosure does not guarantee acceptance; maintainers retain discretion, including rejection or extra scrutiny.</td></tr>
+<tr><td>Submitting patches</td><td>A patch needs a self-contained problem description and justification. The sign-off certifies the applicable Developer's Certificate of Origin conditions.</td><td>A sign-off is not a test result. A clean style-check report does not replace human judgment.</td></tr>
+</tbody>
+</table>
+
+<p>These are separate decisions, so a team should avoid compressing them into one “ready” checkbox. Knowing which tool wrote a function does not show that the function works. Showing that it works does not settle the contributor's right to submit it.</p>
+
+<p>The sources here are the documentation's <code>/next/</code> pages, read on Dec 29th 2026 Pacific time. This article does not establish when these rules were introduced or claim that every distribution and maintainer uses identical procedures.</p>
+
+<h2 id="disclosure">Disclosure extends beyond generated code</h2>
+<p>The tool-generated-content guidelines explicitly include a generated changelog and a changelog translated from another language. They also include code originally produced by an assistant and then cleaned up by hand. Editing generated material does not, by itself, remove it from the guidelines' scope.</p>
+
+<p>The same document excludes trivial spelling fixes, ordinary typing aids, mechanical renaming and formatting from its scope. It nevertheless asks contributors to consider whether mentioning the tool would help review. Where the boundary is uncertain, its recommendation is transparency.</p>
+
+<p>A useful disclosure therefore identifies the affected material rather than merely naming a model. Was the assistant used to find the problem, write the function, explain the patch, or design the test? The guidelines ask for short prompts when appropriate, or a summary of longer sessions and the resulting assistance. They also ask how the submission was tested and with which tools.</p>
+
+<p>For a real contribution, review that disclosure before making it public. Do not paste an entire private conversation as a shortcut. Prepare an accurate account of the assistance without leaking credentials or unrelated private material; if necessary provenance cannot be shared safely, resolve that before submission.</p>
+
+<h2 id="handoff-record">A handoff record tied to the patch revision</h2>
+<p>The following is a proposed working record for the human reviewer, not additional commit trailers. Keep it beside the patch during review, then put the relevant explanation and disclosure into the submission in the form its maintainer expects.</p>
+
+<dl>
+<dt>Revision and problem</dt>
+<dd>Record the base revision, the exact patch revision under review, the affected behavior and the circumstances needed to trigger it. Separate an observed failure from a suspected one.</dd>
+<dt>Tool contribution</dt>
+<dd>Identify the tools and the portions they influenced: diagnosis, code, tests or prose. Include the concise prompt history or summary needed to explain that involvement.</dd>
+<dt>Verification evidence</dt>
+<dd>Record the build configuration, commands actually run and their outcomes. Link the relevant logs. Distinguish reproduction before the fix, behavior after the fix and any analysis used when execution was unavailable.</dd>
+<dt>Missing evidence</dt>
+<dd>Say explicitly when no reproducer was produced, a build was unavailable or a relevant test was not run. Do not turn “could not test” into “passed.”</dd>
+<dt>Human disposition</dt>
+<dd>The reviewer decides whether the explanation is understood, evidence is sufficient, provenance is acceptable and the contribution should proceed. The human supplies their own sign-off only if they can certify the DCO.</dd>
+</dl>
+
+<p>The AI-specific procedure calls for attempting a reproducer for nontrivial bugs and building and verifying a working fix. It also calls for looking for the same bug elsewhere and explicitly reporting work that could not be done. The proposed record makes those gaps visible without implying that a missing test is automatically acceptable.</p>
+
+<p>Tying the evidence to a patch revision is the extra operational rule proposed here. If the patch changes after verification, revisit which results still apply. An old passing log should not silently certify a different diff.</p>
+
+<h2 id="worked-review">A plausible patch can still be unready</h2>
+<p>Consider a hypothetical driver fix generated by an assistant. It changes an error path, builds successfully and passes the style checker. The assistant also drafts a commit message claiming that the change fixes a crash. No crash was reproduced, and the human cannot yet explain the cleanup behavior in the changed path. This is an invented review example, not an observed kernel defect.</p>
+
+<p>The handoff record exposes several different outcomes. Build and style evidence exist. The crash claim still needs support or qualification. Understanding the changed cleanup path remains a human review task. The generated code and commit message belong in the disclosure. None of those unresolved points disappears because the patch has a polished description.</p>
+
+<p>The appropriate next step is to keep it in review: investigate the claimed failure, examine the relevant control flow and improve the evidence or narrow the claim. Do not ask the assistant to add a sign-off so that a submission checklist turns green. The signature represents a human certification, not a missing formatting field.</p>
+
+<p>Even a well-supported patch may receive additional scrutiny or be rejected under the tool-generated-content guidelines. The practical benefit of this record is narrower: it lets a reviewer see what was actually done and what still requires judgment before anything is sent to a maintainer.</p>
