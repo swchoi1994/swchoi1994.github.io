@@ -1,0 +1,130 @@
+<!--
+{
+  "title": "Before an agent rebuilds a component, check its search",
+  "description": "A runnable Git fixture shows why no search matches do not prove a component is missing, and why extra matches do not establish a safe reuse choice.",
+  "date": "2026-12-31T00:17:13+00:00",
+  "topic": "ai-automation",
+  "cover": "bars",
+  "checked": {
+    "level": "partly",
+    "line": "Ran four synthetic Git searches on Linux; no coding agent, component library or UI behavior was tested."
+  },
+  "note": "Sources read Dec 30th 2026 Pacific time. Original temporary-repository fixture tested with Git 2.43.0 and Python 3.12.3. Component files are invented text stubs, not compiled UI. Reuse decision guidance is a documentation-based proposal, not a measured agent improvement. No vendor benchmark was replicated, and no paid API was used.",
+  "sources": [
+    {
+      "title": "Git: git-grep documentation",
+      "url": "https://git-scm.com/docs/git-grep"
+    },
+    {
+      "title": "OpenAI: Custom instructions with AGENTS.md",
+      "url": "https://developers.openai.com/codex/guides/agents-md"
+    },
+    {
+      "title": "Saer creator on HackerNoon: Why AI Coding Agents Keep Rebuilding Components That Already Exist",
+      "url": "https://hackernoon.com/why-ai-coding-agents-keep-rebuilding-components-that-already-exist"
+    }
+  ]
+}
+-->
+<p>Consider a coding agent that searches the application folder, finds no button component, and writes one. The shared package was outside the search path. Asking the agent to search first did not help, because the search answered a narrower question than the task required.</p>
+<p>That is a reproducible failure in search coverage, even without running a model. The small experiment below puts an existing component, an untracked draft and an ignored generated copy in a temporary repository. Changing the search scope changes which of them appears. The practical question is how to turn those hits into a defensible reuse decision.</p>
+
+<h2 id="lead">The useful question behind the reuse claim</h2>
+<p>In <a href="https://hackernoon.com/why-ai-coding-agents-keep-rebuilding-components-that-already-exist">a first-person account on HackerNoon</a>, Saer's creator describes coding agents generating UI that an existing component could have supplied. The author reports a comparison with and without the tool, but also discloses that the tool-enabled runs received an extra instruction to look for reusable components. There was no instruction-only comparison. That leaves the effect of the added instruction separate from the tool's effect unresolved.</p>
+<p>This article does not reproduce that benchmark or recommend the product. It examines a smaller prerequisite that can be checked locally: when an agent says it found nothing to reuse, what files did it actually search?</p>
+<p><a href="https://git-scm.com/docs/git-grep">Git's documentation</a> makes an important distinction. Ordinary <code>git grep</code> searches tracked files in the working tree. <code>--untracked</code> adds untracked files, and <code>--no-exclude-standard</code>, used with it, includes ignored files. A path restriction still narrows the search. None of these modes establishes that a match is a supported public component.</p>
+
+<h2 id="scope">One fixture, four different answers</h2>
+<p>Save the following as <code>probe.py</code> and run <code>python3 probe.py</code> with Git installed. It was run on Linux with Python 3.12.3 and Git 2.43.0. Other environments were not tested. The script creates and cleans up its own temporary repository; it does not modify the current project, make commits, contact a remote or call a model.</p>
+<p>All filenames and component stubs are invented test inputs. The TypeScript files are only search text, not a built or rendered UI. The shared file is staged so Git treats it as tracked; the draft remains untracked and the generated copy is ignored.</p>
+<pre><code>from pathlib import Path
+import subprocess
+import tempfile
+
+with tempfile.TemporaryDirectory(prefix=&quot;reuse-scope-&quot;) as tmp:
+    root = Path(tmp)
+
+    def git(*args):
+        return subprocess.run(
+            [&quot;git&quot;, &quot;-c&quot;, &quot;color.grep=false&quot;, *args], cwd=root,
+            text=True, capture_output=True,
+        )
+
+    assert git(&quot;init&quot;, &quot;-q&quot;).returncode == 0
+    files = {
+        &quot;.gitignore&quot;: &quot;generated/\n&quot;,
+        &quot;app/page.tsx&quot;: &quot;export const page = null;\n&quot;,
+        &quot;packages/ui/Button.tsx&quot;: &quot;export function Button() { return null; }\n&quot;,
+        &quot;app/DraftButton.tsx&quot;: &quot;export function Button() { return null; }\n&quot;,
+        &quot;generated/Button.tsx&quot;: &quot;export function Button() { return null; }\n&quot;,
+    }
+    for name, body in files.items():
+        path = root / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(body)
+    assert git(&quot;add&quot;, &quot;.gitignore&quot;, &quot;app/page.tsx&quot;,
+               &quot;packages/ui/Button.tsx&quot;).returncode == 0
+
+    cases = [
+        (&quot;app only&quot;, [], [&quot;app&quot;], []),
+        (&quot;tracked source&quot;, [], [&quot;app&quot;, &quot;packages&quot;],
+         [&quot;packages/ui/Button.tsx&quot;]),
+        (&quot;plus untracked&quot;, [&quot;--untracked&quot;], [&quot;app&quot;, &quot;packages&quot;],
+         [&quot;app/DraftButton.tsx&quot;, &quot;packages/ui/Button.tsx&quot;]),
+        (&quot;ignored included&quot;, [&quot;--untracked&quot;, &quot;--no-exclude-standard&quot;],
+         [&quot;app&quot;, &quot;packages&quot;, &quot;generated&quot;],
+         [&quot;app/DraftButton.tsx&quot;, &quot;generated/Button.tsx&quot;,
+          &quot;packages/ui/Button.tsx&quot;]),
+    ]
+    for label, flags, paths, expected in cases:
+        result = git(&quot;grep&quot;, *flags, &quot;-l&quot;, &quot;-F&quot;,
+                     &quot;export function Button&quot;, &quot;--&quot;, *paths)
+        actual = sorted(result.stdout.splitlines())
+        assert result.returncode == (0 if expected else 1), result.stderr
+        assert actual == expected, (label, actual)
+        print(f&quot;{label}: exit={result.returncode}; &quot;
+              f&quot;{&#x27;, &#x27;.join(actual) or &#x27;(no matches)&#x27;}&quot;)
+</code></pre>
+<p>Actual output:</p>
+<pre><code>app only: exit=1; (no matches)
+tracked source: exit=0; packages/ui/Button.tsx
+plus untracked: exit=0; app/DraftButton.tsx, packages/ui/Button.tsx
+ignored included: exit=0; app/DraftButton.tsx, generated/Button.tsx, packages/ui/Button.tsx
+</code></pre>
+<p>The first result is correct for <code>app</code>, but cannot support a claim that the repository has no component. The second finds the designated shared file. The third adds an unfinished draft; the fourth adds a generated copy. More matches do not necessarily make the reuse choice better.</p>
+<table>
+<thead><tr><th scope="col">Search result</th><th scope="col">What it establishes</th><th scope="col">What remains unknown</th></tr></thead>
+<tbody>
+<tr><td>No match in the application folder</td><td>The literal declaration was not found in that tracked subtree.</td><td>Whether a shared package supplies the control.</td></tr>
+<tr><td>A match in the shared package</td><td>The selected text exists in a tracked source file.</td><td>Whether consumers may import it and whether its behavior fits.</td></tr>
+<tr><td>An untracked draft also matches</td><td>Additional local work contains the declaration.</td><td>Whether it will be included in the submitted change.</td></tr>
+<tr><td>An ignored copy also matches</td><td>The expanded scope includes generated text.</td><td>Which source owns it and whether it is intended for direct use.</td></tr>
+</tbody>
+</table>
+<p>The ignored-file search belongs to this controlled fixture. Do not copy it into a blanket scan of a real workspace: ignored directories may contain credentials, local data and dependency trees. Review any extra directory before including it, and keep private search results out of public reports.</p>
+<p>This is also a literal-text search. It can miss arrow-function components, aliases, re-exports and a suitable control with another name. The fixture measures neither semantic search nor how often a coding agent duplicates code.</p>
+
+<h2 id="decision">Give each proposed component a reuse decision</h2>
+<p>For a real change, search the feature directory and the relevant shared packages, then read the candidate implementation, its public export and a current consumer. Record the scope and query, not just the sentence “searched the repo.” A package manifest, workspace definition or existing import can help locate the shared boundary before searching it.</p>
+<p>A short decision record is more useful than a catalog of every symbol. For the control the task needs, record:</p>
+<ul>
+<li>The candidate's source path and supported import path. An internal file is not automatically a public API.</li>
+<li>A current call site or maintained example showing how the project uses it.</li>
+<li>The behavior needed by this task, and evidence that the candidate supports it. A suggestive prop name is insufficient.</li>
+<li>The choice: reuse it, extend it within its existing responsibility, or create a new component with a concrete reason.</li>
+<li>Anything still unresolved, including local files that are not part of the planned patch.</li>
+</ul>
+<p>For example, an imagined settings screen might need a loading state while a save is pending. If the existing control supports that behavior, use its documented API. If it does not, inspect whether a small extension belongs there. A visually similar navigation link is not a substitute merely because it looks like a button. These are design questions; the fixture deliberately cannot answer them.</p>
+<p>The recommendation is to make a new component justify its boundary, rather than prohibit new components altogether. Forcing reuse can be just as wrong when the existing abstraction serves a different behavior.</p>
+
+<h2 id="instructions">Keep the persistent instruction small</h2>
+<p><a href="https://developers.openai.com/codex/guides/agents-md">OpenAI's AGENTS.md guide</a> describes project instruction discovery from the project root down to the working directory, with more local guidance taking precedence. That offers a place for a concise reuse rule. It is not proof that the agent has read the actual component source or that every tool loads instruction files the same way.</p>
+<p>A proposed project rule could read:</p>
+<pre><code>Before adding a shared UI component, inspect the feature's existing imports
+and the relevant shared package. Record the search scope and a candidate's
+public export, current call site and required behavior. Reuse or extend it
+when appropriate. If creating a new component, explain why the candidate
+does not fit. Treat no matches as a scoped search result, not proof of absence.</code></pre>
+<p>This wording was not tested with Codex or another coding agent. Its purpose is to request evidence at the point of a reuse decision, rather than permanently paste a large, soon-outdated component inventory into every task.</p>
+<p>During review, check the changed imports and the new component's callers against that decision record. Run the project's type checks and relevant interaction tests separately. A reuse check answers whether the change fits an existing abstraction; it does not establish that the interface works, is accessible or handles pending and error states correctly.</p>
+<p>If a new implementation appears despite an existing candidate, inspect where the chain broke: the shared package was outside the search, the candidate was found but misunderstood, or its behavior genuinely did not fit. Those lead to different fixes. Start with the scope of the search before adding another tool to the agent.</p>
